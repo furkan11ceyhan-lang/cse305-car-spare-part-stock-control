@@ -3,8 +3,8 @@
 Java 17 + Maven implementation of the Car Spare Part Stock Control System for Aydın Adnan Menderes University CSE305 Software Engineering (Agile / Scrum track).
 
 Team:
-- Muhammet Furkan Ceyhan (231805073) — Product Owner / Developer
-- Utku Akın (231805080) — Scrum Master / Developer
+- Muhammet Furkan Ceyhan  — Product Owner / Developer
+- Utku Akın  — Scrum Master / Developer
 
 Trello Board: https://trello.com/b/4YHMjuGU
 
