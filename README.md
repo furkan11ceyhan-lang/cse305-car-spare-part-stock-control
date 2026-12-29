@@ -3,8 +3,8 @@
 Runnable Java 17 + Maven web application and automated test suite for Aydın Adnan Menderes University CSE305 Software Engineering (Option B: Agile / Scrum track — Final MVP Release `v1.0`).
 
 Team:
-- Muhammet Furkan Ceyhan (231805073) — Product Owner / Developer
-- Utku Akın (231805080) — Scrum Master / Developer
+- Muhammet Furkan Ceyhan — Product Owner / Developer
+- Utku Akın — Scrum Master / Developer
 
 Trello Board: https://trello.com/b/4YHMjuGU
 
