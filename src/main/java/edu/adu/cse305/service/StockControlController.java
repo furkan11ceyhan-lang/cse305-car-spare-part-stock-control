@@ -1,9 +1,15 @@
 package edu.adu.cse305.service;
 
 import edu.adu.cse305.domain.Category;
+import edu.adu.cse305.domain.Customer;
+import edu.adu.cse305.domain.CustomerType;
 import edu.adu.cse305.domain.Employee;
+import edu.adu.cse305.domain.PaymentStatus;
 import edu.adu.cse305.domain.PurchaseOrder;
 import edu.adu.cse305.domain.PurchaseOrderLineItem;
+import edu.adu.cse305.domain.SalesOrder;
+import edu.adu.cse305.domain.SalesOrderLineItem;
+import edu.adu.cse305.domain.SalesOrderStatus;
 import edu.adu.cse305.domain.ShelfLocation;
 import edu.adu.cse305.domain.SparePart;
 import edu.adu.cse305.domain.StockTransaction;
@@ -36,11 +42,29 @@ public class StockControlController {
     private final Map<String, ShelfLocation> locationsByCode = new LinkedHashMap<>();
     private final Map<String, Supplier> suppliersById = new LinkedHashMap<>();
     private final Map<String, PurchaseOrder> purchaseOrdersById = new LinkedHashMap<>();
-    private final List<StockTransaction> stockTransactions = new ArrayList<>();
+    private final Map<String, Customer> customersById = new LinkedHashMap<>();
+    private final Map<String, SalesOrder> salesOrdersById = new LinkedHashMap<>();
+    private final Map<String, Employee> sessionsByToken = new LinkedHashMap<>();
     private final AtomicInteger transactionSequence = new AtomicInteger(1);
+
+    private final AuditRepository auditRepository;
+    private final AlertNotificationService alertNotificationService;
 
     private Employee currentSession;
     private String currentSessionToken;
+
+    public StockControlController() {
+        this(new InMemoryAuditRepository(), new InMemoryAlertNotificationService());
+    }
+
+    public StockControlController(AuditRepository auditRepository,
+                                  AlertNotificationService alertNotificationService) {
+        if (auditRepository == null || alertNotificationService == null) {
+            throw new IllegalArgumentException("auditRepository and alertNotificationService are required");
+        }
+        this.auditRepository = auditRepository;
+        this.alertNotificationService = alertNotificationService;
+    }
 
     public void registerEmployee(Employee employee) {
         if (employee == null) {
@@ -62,7 +86,34 @@ public class StockControlController {
         }
         this.currentSession = employee;
         this.currentSessionToken = "SESS-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        this.sessionsByToken.put(this.currentSessionToken, employee);
         return this.currentSessionToken;
+    }
+
+    public Employee resolveSession(String sessionToken) {
+        if (sessionToken == null || sessionToken.isBlank()) {
+            return null;
+        }
+        return sessionsByToken.get(sessionToken.trim());
+    }
+
+    public void activateSession(String sessionToken) {
+        Employee emp = resolveSession(sessionToken);
+        if (emp == null) {
+            throw new UnauthorizedAccessException("Invalid or expired session token");
+        }
+        this.currentSession = emp;
+        this.currentSessionToken = sessionToken.trim();
+    }
+
+    public void logout(String sessionToken) {
+        if (sessionToken != null) {
+            sessionsByToken.remove(sessionToken.trim());
+            if (sessionToken.trim().equals(this.currentSessionToken)) {
+                this.currentSession = null;
+                this.currentSessionToken = null;
+            }
+        }
     }
 
     public boolean authorize(Employee employee, String operationName) {
@@ -408,6 +459,7 @@ public class StockControlController {
                 order.addLineItem(part, req.getOrderedQuantity(), req.getPurchaseUnitPrice());
             }
             purchaseOrdersById.put(order.getOrderID(), order);
+            alertNotificationService.notifyPurchaseOrderCreated(order);
             return order;
         } catch (IllegalArgumentException | IllegalStateException e) {
             throw new DomainValidationException(e.getMessage());
@@ -458,7 +510,7 @@ public class StockControlController {
                     part,
                     currentSession
             );
-            stockTransactions.add(tx);
+            auditRepository.saveTransaction(tx);
             createdTransactions.add(tx);
         }
         return Collections.unmodifiableList(createdTransactions);
@@ -478,18 +530,224 @@ public class StockControlController {
     public List<StockTransaction> getTransactionsForPart(String partNumber) {
         requirePermission("SEARCH_CATALOGUE");
         SparePart part = requireSparePart(partNumber);
-        List<StockTransaction> results = new ArrayList<>();
-        for (StockTransaction tx : stockTransactions) {
-            if (tx.getSparePart().getPartNumber().equals(part.getPartNumber())) {
-                results.add(tx);
-            }
-        }
-        return Collections.unmodifiableList(results);
+        return auditRepository.findTransactionsByPart(part.getPartNumber());
     }
 
     public List<StockTransaction> getAllTransactions() {
         requirePermission("SEARCH_CATALOGUE");
-        return Collections.unmodifiableList(stockTransactions);
+        return auditRepository.findAllTransactions();
+    }
+
+    // -------------------------------------------------------------------------
+    // Sprint #3 Operations: Customer Sales & Atomic Warehouse Dispatch (PSI-3 / MVP)
+    // -------------------------------------------------------------------------
+
+    /**
+     * US-13: Register a new Customer (individual owner or repair workshop).
+     */
+    public Customer createCustomer(String customerID, String name, CustomerType customerType,
+                                   String phoneNumber, String email, String taxNumber) {
+        requirePermission("MANAGE_CUSTOMER");
+        if (customerID == null || customerID.isBlank()) {
+            throw new DomainValidationException("customerID is required");
+        }
+        String normalizedId = customerID.trim();
+        if (customersById.containsKey(normalizedId)) {
+            throw new DomainValidationException("Duplicate customerID: " + normalizedId);
+        }
+        try {
+            Customer customer = new Customer(normalizedId, name, customerType, phoneNumber, email, taxNumber);
+            customersById.put(customer.getCustomerID(), customer);
+            return customer;
+        } catch (IllegalArgumentException e) {
+            throw new DomainValidationException(e.getMessage());
+        }
+    }
+
+    /**
+     * US-13: Update an existing Customer profile.
+     */
+    public Customer updateCustomer(String customerID, String name, CustomerType customerType,
+                                   String phoneNumber, String email, String taxNumber) {
+        requirePermission("MANAGE_CUSTOMER");
+        Customer customer = requireCustomer(customerID);
+        try {
+            customer.updateProfile(name, customerType, phoneNumber, email, taxNumber);
+            return customer;
+        } catch (IllegalArgumentException e) {
+            throw new DomainValidationException(e.getMessage());
+        }
+    }
+
+    /**
+     * US-13: Search Customer profiles by ID, name, phoneNumber, email, or taxNumber.
+     */
+    public List<Customer> searchCustomers(String keyword) {
+        requirePermission("MANAGE_CUSTOMER");
+        List<Customer> results = new ArrayList<>();
+        for (Customer c : customersById.values()) {
+            if (c.matchesKeyword(keyword)) {
+                results.add(c);
+            }
+        }
+        return results;
+    }
+
+    /**
+     * US-13: Delete Customer only when no open/confirmed SalesOrder references it.
+     */
+    public void deleteCustomer(String customerID) {
+        requirePermission("MANAGE_CUSTOMER");
+        Customer customer = requireCustomer(customerID);
+        for (SalesOrder order : salesOrdersById.values()) {
+            if (order.getCustomer().getCustomerID().equals(customer.getCustomerID())
+                    && order.getStatus() == SalesOrderStatus.CONFIRMED) {
+                throw new DomainValidationException(
+                        "Cannot delete Customer " + customer.getCustomerID()
+                                + ": linked to pending SalesOrder " + order.getSalesOrderID());
+            }
+        }
+        customersById.remove(customer.getCustomerID());
+    }
+
+    /**
+     * US-09: Create a SalesOrder with >= 1 SalesOrderLineItem, stock availability checks,
+     * percentage discounts (0..100%), and automatic totalAmount calculation.
+     */
+    public SalesOrder createSalesOrder(String salesOrderID, String customerID,
+                                       LocalDate saleDate, PaymentStatus paymentStatus,
+                                       List<SalesLineRequest> lineRequests) {
+        requirePermission("CREATE_SALES_ORDER");
+        if (salesOrderID == null || salesOrderID.isBlank()) {
+            throw new DomainValidationException("salesOrderID is required");
+        }
+        String normalizedId = salesOrderID.trim();
+        if (salesOrdersById.containsKey(normalizedId)) {
+            throw new DomainValidationException("Duplicate salesOrderID: " + normalizedId);
+        }
+        if (lineRequests == null || lineRequests.isEmpty()) {
+            throw new DomainValidationException("SalesOrder requires at least one line item");
+        }
+        Customer customer = requireCustomer(customerID);
+        try {
+            SalesOrder order = new SalesOrder(normalizedId, saleDate, paymentStatus, customer, currentSession);
+            for (SalesLineRequest req : lineRequests) {
+                if (req == null) {
+                    throw new DomainValidationException("Sales line item request cannot be null");
+                }
+                SparePart part = requireSparePart(req.getPartNumber());
+                order.addLineItem(part, req.getSoldQuantity(), req.getSellingPrice(), req.getDiscountRate());
+            }
+            salesOrdersById.put(order.getSalesOrderID(), order);
+            return order;
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            throw new DomainValidationException(e.getMessage());
+        }
+    }
+
+    /**
+     * US-10: Atomically dispatch a confirmed SalesOrder (two-phase protocol honoring AI-06).
+     * Phase 1 validates dispatch eligibility (blocks duplicate dispatch & negative stock).
+     * Phase 2 deducts stock once, marks DISPATCHED, logs immutable DISPATCH_OUT StockTransactions,
+     * and notifies external alert port when stock falls below minimumStockLevel.
+     */
+    public List<StockTransaction> dispatchSalesOrder(String salesOrderID) {
+        requirePermission("DISPATCH_ORDER");
+        SalesOrder order = getSalesOrder(salesOrderID);
+
+        // Phase 1: Full pre-validation (zero mutation on failure)
+        try {
+            order.validateDispatchEligibility();
+        } catch (IllegalStateException e) {
+            throw new DomainValidationException(e.getMessage());
+        }
+
+        // Phase 2: Atomic commit
+        List<StockTransaction> created = new ArrayList<>();
+        LocalDateTime now = LocalDateTime.now();
+        for (SalesOrderLineItem item : order.getLineItems()) {
+            SparePart part = item.getSparePart();
+            int qty = item.getSoldQuantity();
+            part.decreaseStock(qty);
+
+            String txId = String.format("TX-%05d", transactionSequence.getAndIncrement());
+            StockTransaction tx = new StockTransaction(
+                    txId,
+                    now,
+                    TransactionType.DISPATCH_OUT,
+                    -qty,
+                    order.getSalesOrderID(),
+                    part,
+                    currentSession
+            );
+            auditRepository.saveTransaction(tx);
+            created.add(tx);
+
+            if (part.isLowStock()) {
+                alertNotificationService.notifyLowStock(part);
+            }
+        }
+        order.markDispatched();
+        alertNotificationService.notifySalesOrderDispatched(order);
+        return Collections.unmodifiableList(created);
+    }
+
+    public SalesOrder getSalesOrder(String salesOrderID) {
+        if (salesOrderID == null || salesOrderID.isBlank()) {
+            throw new DomainValidationException("salesOrderID is required");
+        }
+        SalesOrder order = salesOrdersById.get(salesOrderID.trim());
+        if (order == null) {
+            throw new DomainValidationException("SalesOrder not found: " + salesOrderID);
+        }
+        return order;
+    }
+
+    // Read-only listing accessors for the runnable Web UI
+    public List<Category> listCategories() {
+        requirePermission("SEARCH_CATALOGUE");
+        return new ArrayList<>(categoriesById.values());
+    }
+
+    public List<Warehouse> listWarehouses() {
+        requirePermission("SEARCH_CATALOGUE");
+        return new ArrayList<>(warehousesById.values());
+    }
+
+    public List<VehicleModel> listVehicleModels() {
+        requirePermission("SEARCH_CATALOGUE");
+        return new ArrayList<>(vehicleModelsById.values());
+    }
+
+    public List<Supplier> listSuppliers() {
+        requirePermission("SEARCH_CATALOGUE");
+        return new ArrayList<>(suppliersById.values());
+    }
+
+    public List<PurchaseOrder> listPurchaseOrders() {
+        requirePermission("SEARCH_CATALOGUE");
+        return new ArrayList<>(purchaseOrdersById.values());
+    }
+
+    public List<Customer> listCustomers() {
+        requirePermission("SEARCH_CATALOGUE");
+        return new ArrayList<>(customersById.values());
+    }
+
+    public List<SalesOrder> listSalesOrders() {
+        requirePermission("SEARCH_CATALOGUE");
+        return new ArrayList<>(salesOrdersById.values());
+    }
+
+    private Customer requireCustomer(String customerID) {
+        if (customerID == null || customerID.isBlank()) {
+            throw new DomainValidationException("customerID is required");
+        }
+        Customer customer = customersById.get(customerID.trim());
+        if (customer == null) {
+            throw new DomainValidationException("Customer not found: " + customerID);
+        }
+        return customer;
     }
 
     private Supplier requireSupplier(String supplierID) {

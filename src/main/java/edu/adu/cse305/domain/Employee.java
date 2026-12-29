@@ -17,7 +17,10 @@ public class Employee {
             Map.entry("MANAGE_SUPPLIER", EnumSet.of(EmployeeRole.ADMIN, EmployeeRole.MANAGER, EmployeeRole.PURCHASING)),
             Map.entry("VIEW_LOW_STOCK", EnumSet.of(EmployeeRole.ADMIN, EmployeeRole.MANAGER, EmployeeRole.PURCHASING, EmployeeRole.WAREHOUSE)),
             Map.entry("CREATE_PURCHASE_ORDER", EnumSet.of(EmployeeRole.ADMIN, EmployeeRole.MANAGER, EmployeeRole.PURCHASING)),
-            Map.entry("RECEIVE_STOCK", EnumSet.of(EmployeeRole.ADMIN, EmployeeRole.MANAGER, EmployeeRole.WAREHOUSE))
+            Map.entry("RECEIVE_STOCK", EnumSet.of(EmployeeRole.ADMIN, EmployeeRole.MANAGER, EmployeeRole.WAREHOUSE)),
+            Map.entry("MANAGE_CUSTOMER", EnumSet.of(EmployeeRole.ADMIN, EmployeeRole.MANAGER, EmployeeRole.SALES)),
+            Map.entry("CREATE_SALES_ORDER", EnumSet.of(EmployeeRole.ADMIN, EmployeeRole.MANAGER, EmployeeRole.SALES)),
+            Map.entry("DISPATCH_ORDER", EnumSet.of(EmployeeRole.ADMIN, EmployeeRole.MANAGER, EmployeeRole.WAREHOUSE))
     );
 
     private final String employeeID;
