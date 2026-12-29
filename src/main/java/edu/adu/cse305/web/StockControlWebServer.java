@@ -32,6 +32,7 @@ import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -135,7 +136,7 @@ public class StockControlWebServer {
         } catch (UnauthorizedAccessException e) {
             int code = requireAuth && ex.getRequestHeaders().getFirst("X-Session-Token") != null ? 403 : 401;
             send(ex, code, "application/json", "{\"error\":" + SimpleJson.quote(e.getMessage()) + "}");
-        } catch (DomainValidationException | IllegalArgumentException | IllegalStateException e) {
+        } catch (DomainValidationException | IllegalArgumentException | IllegalStateException | DateTimeParseException e) {
             send(ex, 400, "application/json", "{\"error\":" + SimpleJson.quote(e.getMessage()) + "}");
         } catch (Exception e) {
             send(ex, 500, "application/json", "{\"error\":" + SimpleJson.quote("Internal error: " + e.getMessage()) + "}");
