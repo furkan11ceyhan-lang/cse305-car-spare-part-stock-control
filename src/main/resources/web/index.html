@@ -341,8 +341,8 @@
         <div class="form-row">
           <div><label>Order ID</label><input id="po-id" placeholder="PO-2026-099"/></div>
           <div><label>Supplier</label><select id="po-supplier"></select></div>
-          <div><label>Order Date</label><input id="po-date" type="date" value="2026-12-29"/></div>
-          <div><label>Expected Delivery</label><input id="po-expected" type="date" value="2027-01-06"/></div>
+          <div><label>Order Date (YYYY-MM-DD)</label><input id="po-date" type="text" value="2026-12-29" placeholder="YYYY-MM-DD"/></div>
+          <div><label>Expected Delivery (YYYY-MM-DD)</label><input id="po-expected" type="text" value="2027-01-06" placeholder="YYYY-MM-DD"/></div>
         </div>
         <div class="form-row">
           <div><label>OEM Part #</label><input id="po-part" placeholder="OEM-BP-1001"/></div>
@@ -486,6 +486,9 @@ function switchTab(name) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('panel-' + name).classList.add('active');
   document.getElementById('tab-btn-' + name).classList.add('active');
+  const b = document.getElementById('status-banner');
+  b.className = '';
+  b.textContent = '';
 }
 
 async function refreshAll() {
