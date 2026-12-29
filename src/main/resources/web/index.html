@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Car Spare Part Stock Control System — MVP v1.0</title>
+<style>
+  :root {
+    --navy: #16325C;
+    --navy-light: #1F4E8C;
+    --bg: #F4F7FB;
+    --card: #FFFFFF;
+    --border: #D5DEE8;
+    --text: #1E293B;
+    --muted: #64748B;
+    --ok-bg: #DCFCE7;
+    --ok-fg: #166534;
+    --err-bg: #FEE2E2;
+    --err-fg: #991B1B;
+    --warn-bg: #FEF3C7;
+    --warn-fg: #92400E;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+    color: #fff;
+    padding: 14px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
+  }
+  header h1 { font-size: 18px; font-weight: 700; }
+  header .sub { font-size: 12px; color: #BFD7F5; }
+  #user-bar { display: none; align-items: center; gap: 12px; }
+  .role-pill {
+    background: rgba(255,255,255,0.18);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .btn {
+    background: var(--navy);
+    color: #fff;
+    border: none;
+    padding: 7px 14px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .btn:hover { background: var(--navy-light); }
+  .btn-secondary { background: #475569; }
+  .btn-danger { background: #B91C1C; }
+  .btn-danger:hover { background: #991B1B; }
+  .btn-success { background: #0F766E; }
+  .btn-success:hover { background: #115E59; }
+  .btn-sm { padding: 4px 9px; font-size: 12px; }
+
+  .container { max-width: 1260px; margin: 18px auto; padding: 0 18px 36px; }
+  .login-card {
+    max-width: 440px;
+    margin: 56px auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 26px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  }
+  .login-card h2 { color: var(--navy); margin-bottom: 6px; }
+  .login-card p.hint { color: var(--muted); font-size: 12.5px; margin-bottom: 16px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+  input, select {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid #CBD5E1;
+    border-radius: 5px;
+    font-size: 13px;
+    background: #fff;
+  }
+  .creds-box {
+    margin-top: 16px;
+    background: #F8FAFC;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: #334155;
+  }
+  .creds-box code { background: #E2E8F0; padding: 1px 4px; border-radius: 3px; }
+
+  #app-shell { display: none; }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: #fff;
+    color: var(--navy);
+    border: 1px solid var(--border);
+    padding: 8px 15px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  #status-banner {
+    display: none;
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin-bottom: 14px;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  #status-banner.ok { display: block; background: var(--ok-bg); color: var(--ok-fg); border: 1px solid #86EFAC; }
+  #status-banner.err { display: block; background: var(--err-bg); color: var(--err-fg); border: 1px solid #FCA5A5; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .card h3 { color: var(--navy); font-size: 15px; margin-bottom: 10px; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; }
+  .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+  th { background: var(--navy); color: #fff; text-align: left; padding: 7px 9px; font-weight: 600; }
+  td { padding: 7px 9px; border-bottom: 1px solid #E2E8F0; vertical-align: middle; }
+  tr:nth-child(even) td { background: #F8FAFC; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11.5px; font-weight: 700; }
+  .badge-ok { background: var(--ok-bg); color: var(--ok-fg); }
+  .badge-low { background: var(--err-bg); color: var(--err-fg); }
+  .badge-warn { background: var(--warn-bg); color: var(--warn-fg); }
+  .badge-info { background: #DBEAFE; color: #1E40AF; }
+  .inline-flex { display: flex; gap: 6px; align-items: center; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Car Spare Part Stock Control System</h1>
+    <div class="sub">CSE305 Software Engineering — Project #6 | MVP Release v1.0 (PSI-3)</div>
+  </div>
+  <div id="user-bar">
+    <span class="role-pill" id="active-user-label"></span>
+    <button class="btn btn-secondary btn-sm" id="btn-logout" onclick="logout()">Logout</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- LOGIN VIEW (US-01) -->
+  <div id="login-view" class="login-card">
+    <h2>Employee Sign In</h2>
+    <p class="hint">Authenticate with role-based permissions to access inventory, procurement, or sales modules.</p>
+    <div id="login-error" style="display:none; background:#FEE2E2; color:#991B1B; padding:8px 10px; border-radius:5px; margin-bottom:10px; font-weight:600;"></div>
+    <div class="field">
+      <label for="login-username">Username</label>
+      <input id="login-username" type="text" placeholder="e.g. admin, sales, purchasing, warehouse"/>
+    </div>
+    <div class="field">
+      <label for="login-password">Password</label>
+      <input id="login-password" type="password" placeholder="Enter password"/>
+    </div>
+    <button class="btn" id="btn-login" style="width:100%" onclick="login()">Sign In</button>
+    <div class="creds-box">
+      <strong>Demo Accounts:</strong><br/>
+      Admin: <code>admin / Admin123!</code> &nbsp;|&nbsp; Sales: <code>sales / Sales123!</code><br/>
+      Purchasing: <code>purchasing / Purch123!</code> &nbsp;|&nbsp; Warehouse: <code>warehouse / Wh123!</code>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell">
+    <div id="status-banner"></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-btn-catalogue" onclick="switchTab('catalogue')">1. Catalogue &amp; Search</button>
+      <button class="tab-btn" id="tab-btn-vehicles" onclick="switchTab('vehicles')">2. Vehicle Compatibility</button>
+      <button class="tab-btn" id="tab-btn-warehouse" onclick="switchTab('warehouse')">3. Warehouse &amp; Shelves</button>
+      <button class="tab-btn" id="tab-btn-procurement" onclick="switchTab('procurement')">4. Procurement &amp; Receiving</button>
+      <button class="tab-btn" id="tab-btn-sales" onclick="switchTab('sales')">5. Sales &amp; Dispatch</button>
+    </div>
+
+    <!-- TAB 1: CATALOGUE & SEARCH (US-02, US-03) -->
+    <div id="panel-catalogue" class="panel active">
+      <div class="card">
+        <h3>Search &amp; Filter Spare Parts (US-03)</h3>
+        <div class="form-row">
+          <div><label>Keyword (OEM / Name / Brand)</label><input id="search-keyword" placeholder="e.g. OEM-BP or Brembo"/></div>
+          <div><label>Category</label><select id="search-category"><option value="">All Categories</option></select></div>
+          <div><label>Brand</label><input id="search-brand" placeholder="e.g. Bosch"/></div>
+          <div style="display:flex; align-items:flex-end; gap:6px;">
+            <button class="btn" id="btn-search-parts" onclick="loadParts()">Search</button>
+            <button class="btn btn-secondary" id="btn-reset-parts" onclick="resetSearch()">Reset</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>OEM Part #</th><th>Name</th><th>Brand</th><th>Category</th><th>Unit Price</th><th>Stock / Min</th><th>Shelf Location</th></tr></thead>
+          <tbody id="parts-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Add New Spare Part (US-02)</h3>
+        <div class="form-row">
+          <div><label>OEM Part Number</label><input id="part-number" placeholder="OEM-XX-9001"/></div>
+          <div><label>Name</label><input id="part-name" placeholder="Cabin Air Filter"/></div>
+          <div><label>Brand</label><input id="part-brand" placeholder="Mann"/></div>
+          <div><label>Category</label><select id="part-category"></select></div>
+        </div>
+        <div class="form-row">
+          <div><label>Unit Price (TRY)</label><input id="part-price" type="number" step="0.01" placeholder="320.00"/></div>
+          <div><label>Initial Stock</label><input id="part-stock" type="number" placeholder="20"/></div>
+          <div><label>Min Stock Level (blank = unset)</label><input id="part-min" type="number" placeholder="5"/></div>
+          <div style="display:flex; align-items:flex-end;"><button class="btn btn-success" id="btn-save-part" onclick="savePart()">Save Spare Part</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: VEHICLE COMPATIBILITY (US-04) -->
+    <div id="panel-vehicles" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Register Vehicle Model &amp; Link Compatibility (US-04)</h3>
+          <div class="form-row">
+            <div><label>Model ID</label><input id="vm-id" placeholder="VM-05"/></div>
+            <div><label>Make</label><input id="vm-make" placeholder="Honda"/></div>
+            <div><label>Model</label><input id="vm-model" placeholder="Civic"/></div>
+          </div>
+          <div class="form-row">
+            <div><label>Year</label><input id="vm-year" type="number" placeholder="2021"/></div>
+            <div><label>Engine Type</label><input id="vm-engine" placeholder="1.5 VTEC Turbo"/></div>
+            <div style="display:flex; align-items:flex-end;"><button class="btn btn-success" id="btn-create-vm" onclick="createVehicle()">Add Vehicle</button></div>
+          </div>
+          <hr style="margin:12px 0; border:none; border-top:1px solid #E2E8F0;"/>
+          <div class="form-row">
+            <div><label>Part Number</label><input id="link-part-no" placeholder="OEM-BP-1001"/></div>
+            <div><label>Vehicle Model ID</label><input id="link-vm-id" placeholder="VM-01"/></div>
+            <div style="display:flex; align-items:flex-end;"><button class="btn" id="btn-link-vm" onclick="linkVehicle()">Link Compatibility</button></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Lookup Compatible Parts by Vehicle</h3>
+          <div class="form-row">
+            <div><label>Select Vehicle Model</label><select id="lookup-vm-select"></select></div>
+            <div style="display:flex; align-items:flex-end;"><button class="btn" id="btn-lookup-compat" onclick="lookupCompatibleParts()">Find Compatible Parts</button></div>
+          </div>
+          <table>
+            <thead><tr><th>OEM Part #</th><th>Name</th><th>Brand</th><th>Stock</th></tr></thead>
+            <tbody id="compat-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: WAREHOUSE & SHELVES (US-05) -->
+    <div id="panel-warehouse" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Add Shelf Location to Warehouse (US-05)</h3>
+          <div class="form-row">
+            <div><label>Warehouse</label><select id="shelf-wh-id"></select></div>
+            <div><label>Location Code</label><input id="shelf-code" placeholder="D1-R1-B1"/></div>
+          </div>
+          <div class="form-row">
+            <div><label>Aisle</label><input id="shelf-aisle" placeholder="D1"/></div>
+            <div><label>Rack</label><input id="shelf-rack" placeholder="R1"/></div>
+            <div><label>Bin</label><input id="shelf-bin" placeholder="B1"/></div>
+            <div style="display:flex; align-items:flex-end;"><button class="btn btn-success" id="btn-add-shelf" onclick="addShelf()">Add Shelf</button></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Assign Spare Part to Shelf Bin</h3>
+          <div class="form-row">
+            <div><label>OEM Part Number</label><input id="assign-part-no" placeholder="OEM-SP-3001"/></div>
+            <div><label>Location Code</label><input id="assign-loc-code" placeholder="A1-R1-B1"/></div>
+            <div style="display:flex; align-items:flex-end;"><button class="btn" id="btn-assign-shelf" onclick="assignShelf()">Assign Bin</button></div>
+          </div>
+          <table>
+            <thead><tr><th>Warehouse</th><th>Location Code</th><th>Coordinates</th></tr></thead>
+            <tbody id="shelves-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: PROCUREMENT & RECEIVING (US-12, US-06, US-07, US-08) -->
+    <div id="panel-procurement" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Low-Stock &amp; Missing-Threshold Monitor (US-06)</h3>
+          <button class="btn btn-sm" id="btn-refresh-lowstock" onclick="loadLowStock()" style="margin-bottom:8px;">Refresh Alerts</button>
+          <table>
+            <thead><tr><th>OEM Part #</th><th>Name</th><th>Stock / Min</th><th>Alert Status</th></tr></thead>
+            <tbody id="lowstock-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3>Supplier Directory CRUD (US-12)</h3>
+          <div class="form-row">
+            <div><label>Supplier ID</label><input id="sup-id" placeholder="SUP-03"/></div>
+            <div><label>Company Name</label><input id="sup-company" placeholder="Marmara Oto AS"/></div>
+            <div><label>Contact</label><input id="sup-contact" placeholder="Deniz Arslan"/></div>
+          </div>
+          <div class="form-row">
+            <div><label>Phone</label><input id="sup-phone" placeholder="0212-555-0011"/></div>
+            <div><label>Email</label><input id="sup-email" placeholder="info@marmaraoto.com"/></div>
+            <div style="display:flex; align-items:flex-end;"><button class="btn btn-success" id="btn-create-sup" onclick="createSupplier()">Add Supplier</button></div>
+          </div>
+          <table>
+            <thead><tr><th>ID</th><th>Company</th><th>Contact</th><th>Email</th><th>Action</th></tr></thead>
+            <tbody id="suppliers-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Create Purchase Order (US-07) &amp; Atomic Goods Receiving (US-08)</h3>
+        <div class="form-row">
+          <div><label>Order ID</label><input id="po-id" placeholder="PO-2026-099"/></div>
+          <div><label>Supplier</label><select id="po-supplier"></select></div>
+          <div><label>Order Date</label><input id="po-date" type="date" value="2026-12-29"/></div>
+          <div><label>Expected Delivery</label><input id="po-expected" type="date" value="2027-01-06"/></div>
+        </div>
+        <div class="form-row">
+          <div><label>OEM Part #</label><input id="po-part" placeholder="OEM-BP-1001"/></div>
+          <div><label>Ordered Qty</label><input id="po-qty" type="number" placeholder="10"/></div>
+          <div><label>Purchase Unit Price</label><input id="po-price" type="number" step="0.01" placeholder="1100.00"/></div>
+          <div style="display:flex; align-items:flex-end;"><button class="btn btn-success" id="btn-create-po" onclick="createPO()">Create PO</button></div>
+        </div>
+        <hr style="margin:12px 0; border:none; border-top:1px solid #E2E8F0;"/>
+        <div class="form-row">
+          <div><label>Receive Order ID</label><input id="rec-po-id" placeholder="PO-2026-001"/></div>
+          <div><label>Part Number</label><input id="rec-part" placeholder="OEM-BP-1001"/></div>
+          <div><label>Received Quantity</label><input id="rec-qty" type="number" placeholder="6"/></div>
+          <div style="display:flex; align-items:flex-end;"><button class="btn" id="btn-receive-po" onclick="receivePO()">Record Goods Receipt</button></div>
+        </div>
+        <table>
+          <thead><tr><th>Order ID</th><th>Supplier</th><th>Status</th><th>Total Cost</th><th>Lines (Ordered / Received)</th></tr></thead>
+          <tbody id="po-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 5: SALES & DISPATCH (US-13, US-09, US-10) -->
+    <div id="panel-sales" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Customer Directory CRUD (US-13)</h3>
+          <div class="form-row">
+            <div><label>Customer ID</label><input id="cust-id" placeholder="CUST-03"/></div>
+            <div><label>Name</label><input id="cust-name" placeholder="Efe Oto Bakim"/></div>
+            <div><label>Type</label>
+              <select id="cust-type">
+                <option value="REPAIR_WORKSHOP">REPAIR_WORKSHOP</option>
+                <option value="INDIVIDUAL">INDIVIDUAL</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div><label>Phone</label><input id="cust-phone" placeholder="0256-312-9090"/></div>
+            <div><label>Email</label><input id="cust-email" placeholder="info@efeoto.com"/></div>
+            <div><label>Tax Number</label><input id="cust-tax" placeholder="9081726354"/></div>
+            <div style="display:flex; align-items:flex-end;"><button class="btn btn-success" id="btn-create-cust" onclick="createCustomer()">Add Customer</button></div>
+          </div>
+          <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Type</th><th>Tax #</th><th>Action</th></tr></thead>
+            <tbody id="customers-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3>Create Sales Order (US-09)</h3>
+          <div class="form-row">
+            <div><label>Sales Order ID</label><input id="so-id" placeholder="SO-2026-099"/></div>
+            <div><label>Customer</label><select id="so-customer"></select></div>
+            <div><label>Payment Status</label>
+              <select id="so-payment">
+                <option value="PAID">PAID</option>
+                <option value="PENDING">PENDING</option>
+                <option value="PARTIALLY_PAID">PARTIALLY_PAID</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div><label>OEM Part #</label><input id="so-part" placeholder="OEM-OF-2001"/></div>
+            <div><label>Sold Qty</label><input id="so-qty" type="number" placeholder="3"/></div>
+            <div><label>Selling Price</label><input id="so-price" type="number" step="0.01" placeholder="240.00"/></div>
+            <div><label>Discount %</label><input id="so-discount" type="number" step="0.01" value="10"/></div>
+          </div>
+          <button class="btn btn-success" id="btn-create-so" onclick="createSO()">Create Sales Order</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Sales Orders &amp; Atomic Warehouse Dispatch (US-10)</h3>
+        <table>
+          <thead><tr><th>Sales Order ID</th><th>Customer</th><th>Payment</th><th>Status</th><th>Total Amount</th><th>Lines</th><th>Action</th></tr></thead>
+          <tbody id="so-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Immutable StockTransaction Audit Trail</h3>
+        <table>
+          <thead><tr><th>Tx ID</th><th>Type</th><th>Part #</th><th>Qty Change</th><th>Ref Order</th><th>Recorded By</th></tr></thead>
+          <tbody id="tx-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let sessionToken = null;
+
+function showStatus(msg, isErr) {
+  const b = document.getElementById('status-banner');
+  b.textContent = msg;
+  b.className = isErr ? 'err' : 'ok';
+}
+
+async function api(path, method='GET', body=null) {
+  const headers = {'Content-Type': 'application/json'};
+  if (sessionToken) headers['X-Session-Token'] = sessionToken;
+  const resp = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : null });
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(data.error || ('HTTP ' + resp.status));
+  return data;
+}
+
+async function login() {
+  const errEl = document.getElementById('login-error');
+  errEl.style.display = 'none';
+  try {
+    const res = await api('/api/login', 'POST', {
+      username: document.getElementById('login-username').value,
+      password: document.getElementById('login-password').value
+    });
+    sessionToken = res.sessionToken;
+    document.getElementById('login-view').style.display = 'none';
+    document.getElementById('app-shell').style.display = 'block';
+    document.getElementById('user-bar').style.display = 'flex';
+    document.getElementById('active-user-label').textContent = res.fullName + ' (' + res.role + ')';
+    showStatus('Signed in as ' + res.username + ' [' + res.role + ']', false);
+    await refreshAll();
+  } catch (e) {
+    errEl.textContent = e.message;
+    errEl.style.display = 'block';
+  }
+}
+
+async function logout() {
+  try { await api('/api/logout', 'POST', {}); } catch (e) {}
+  sessionToken = null;
+  document.getElementById('app-shell').style.display = 'none';
+  document.getElementById('user-bar').style.display = 'none';
+  document.getElementById('login-view').style.display = 'block';
+  document.getElementById('login-password').value = '';
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  document.getElementById('tab-btn-' + name).classList.add('active');
+}
+
+async function refreshAll() {
+  await Promise.allSettled([
+    loadCategories(), loadParts(), loadVehicles(), loadWarehouses(),
+    loadSuppliers(), loadLowStock(), loadPOs(), loadCustomers(), loadSOs(), loadTransactions()
+  ]);
+}
+
+async function loadCategories() {
+  const cats = await api('/api/categories');
+  const s1 = document.getElementById('search-category');
+  const s2 = document.getElementById('part-category');
+  s1.innerHTML = '<option value="">All Categories</option>' + cats.map(c => `<option value="${c.categoryID}">${c.name}</option>`).join('');
+  s2.innerHTML = cats.map(c => `<option value="${c.categoryID}">${c.name}</option>`).join('');
+}
+
+async function loadParts() {
+  const kw = encodeURIComponent(document.getElementById('search-keyword').value || '');
+  const cat = encodeURIComponent(document.getElementById('search-category').value || '');
+  const br = encodeURIComponent(document.getElementById('search-brand').value || '');
+  const parts = await api(`/api/parts?keyword=${kw}&categoryID=${cat}&brand=${br}`);
+  document.getElementById('parts-tbody').innerHTML = parts.map(p => {
+    const minTxt = p.minStockLevel === null ? 'Unset' : p.minStockLevel;
+    const cls = p.lowStock ? 'badge-low' : (p.missingThreshold ? 'badge-warn' : 'badge-ok');
+    return `<tr>
+      <td><strong>${p.partNumber}</strong></td><td>${p.name}</td><td>${p.brand}</td>
+      <td>${p.categoryName}</td><td>${Number(p.unitPrice).toFixed(2)} TRY</td>
+      <td><span class="badge ${cls}">${p.stockQuantity} / ${minTxt}</span></td>
+      <td>${p.location}</td>
+    </tr>`;
+  }).join('');
+}
+
+function resetSearch() {
+  document.getElementById('search-keyword').value = '';
+  document.getElementById('search-category').value = '';
+  document.getElementById('search-brand').value = '';
+  loadParts();
+}
+
+async function savePart() {
+  try {
+    const p = await api('/api/parts', 'POST', {
+      partNumber: document.getElementById('part-number').value,
+      name: document.getElementById('part-name').value,
+      brand: document.getElementById('part-brand').value,
+      categoryID: document.getElementById('part-category').value,
+      unitPrice: document.getElementById('part-price').value,
+      stockQuantity: document.getElementById('part-stock').value,
+      minStockLevel: document.getElementById('part-min').value
+    });
+    showStatus('Saved SparePart ' + p.partNumber, false);
+    await loadParts();
+    await loadLowStock().catch(() => {});
+  } catch (e) { showStatus(e.message, true); }
+}
+
+async function loadVehicles() {
+  const vms = await api('/api/vehicles');
+  document.getElementById('lookup-vm-select').innerHTML = vms.map(v =>
+    `<option value="${v.modelID}">${v.modelID}: ${v.make} ${v.modelName} (${v.productionYear} ${v.engineType})</option>`
+  ).join('');
+  if (vms.length > 0) await lookupCompatibleParts();
+}
+
+async function createVehicle() {
+  try {
+    const v = await api('/api/vehicles', 'POST', {
+      modelID: document.getElementById('vm-id').value,
+      make: document.getElementById('vm-make').value,
+      modelName: document.getElementById('vm-model').value,
+      productionYear: document.getElementById('vm-year').value,
+      engineType: document.getElementById('vm-engine').value
+    });
+    showStatus('Registered VehicleModel ' + v.modelID, false);
+    await loadVehicles();
+  } catch (e) { showStatus(e.message, true); }
+}
+
+async function linkVehicle() {
+  try {
+    await api('/api/vehicles/link', 'POST', {
+      partNumber: document.getElementById('link-part-no').value,
+      modelID: document.getElementById('link-vm-id').value
+    });
+    showStatus('Linked vehicle compatibility successfully', false);
+    await lookupCompatibleParts();
+  } catch (e) { showStatus(e.message, true); }
+}
+
+async function lookupCompatibleParts() {
+  const vmId = document.getElementById('lookup-vm-select').value;
+  if (!vmId) return;
+  const parts = await api('/api/vehicles?compatibleFor=' + encodeURIComponent(vmId));
+  document.getElementById('compat-tbody').innerHTML = parts.map(p =>
+    `<tr><td><strong>${p.partNumber}</strong></td><td>${p.name}</td><td>${p.brand}</td><td>${p.stockQuantity}</td></tr>`
+  ).join('');
+}
+
+async function loadWarehouses() {
+  const whs = await api('/api/warehouses');
+  document.getElementById('shelf-wh-id').innerHTML = whs.map(w => `<option value="${w.warehouseID}">${w.name} (${w.warehouseID})</option>`).join('');
+  const rows = [];
+  whs.forEach(w => w.shelves.forEach(s => rows.push(`<tr><td>${w.name}</td><td><strong>${s.locationCode}</strong></td><td>${s.coordinates}</td></tr>`)));
+  document.getElementById('shelves-tbody').innerHTML = rows.join('');
+}
+
+async function addShelf() {
+  try {
+    const s = await api('/api/warehouses/shelves', 'POST', {
+      warehouseID: document.getElementById('shelf-wh-id').value,
+      locationCode: document.getElementById('shelf-code').value,
+      aisle: document.getElementById('shelf-aisle').value,
+      rack: document.getElementById('shelf-rack').value,
+      binNumber: document.getElementById('shelf-bin').value
+    });
+    showStatus('Added shelf ' + s.coordinates, false);
+    await loadWarehouses();
+  } catch (e) { showStatus(e.message, true); }
+}
+
+async function assignShelf() {
+  try {
+    const r = await api('/api/warehouses/assign', 'POST', {
+      partNumber: document.getElementById('assign-part-no').value,
+      locationCode: document.getElementById('assign-loc-code').value
+    });
+    showStatus('Assigned part to ' + r.coordinates, false);
+    await loadParts();
+  } catch (e) { showStatus(e.message, true); }
+}
+
+async function loadLowStock() {
+  try {
+    const r = await api('/api/low-stock');
+    const rows = [];
+    r.lowStock.forEach(p => rows.push(`<tr><td><strong>${p.partNumber}</strong></td><td>${p.name}</td><td>${p.stockQuantity} / ${p.minStockLevel}</td><td><span class="badge badge-low">LOW STOCK</span></td></tr>`));
+    r.missingThreshold.forEach(p => rows.push(`<tr><td><strong>${p.partNumber}</strong></td><td>${p.name}</td><td>${p.stockQuantity} / Unset</td><td><span class="badge badge-warn">THRESHOLD UNSET</span></td></tr>`));
+    document.getElementById('lowstock-tbody').innerHTML = rows.join('');
+  } catch (e) {
+    document.getElementById('lowstock-tbody').innerHTML = `<tr><td colspan="4" style="color:#991B1B">${e.message}</td></tr>`;
+  }
+}
+
+async function loadSuppliers() {
+  const list = await api('/api/suppliers');
+  document.getElementById('po-supplier').innerHTML = list.map(s => `<option value="${s.supplierID}">${s.supplierID}: ${s.companyName}</option>`).join('');
+  document.getElementById('suppliers-tbody').innerHTML = list.map(s =>
+    `<tr><td><strong>${s.supplierID}</strong></td><td>${s.companyName}</td><td>${s.contactPerson}</td><td>${s.email}</td>
+     <td><button class="btn btn-danger btn-sm" id="del-sup-${s.supplierID}" onclick="deleteSupplier('${s.supplierID}')">Delete</button></td></tr>`
+  ).join('');
+}
+
+async function createSupplier() {
+  try {
+    const s = await api('/api/suppliers', 'POST', {
+      supplierID: document.getElementById('sup-id').value,
+      companyName: document.getElementById('sup-company').value,
+      contactPerson: document.getElementById('sup-contact').value,
+      phoneNumber: document.getElementById('sup-phone').value,
+      email: document.getElementById('sup-email').value
+    });
+    showStatus('Created Supplier ' + s.supplierID, false);
+    await loadSuppliers();
+  } catch (e) { showStatus(e.message, true); }
+}
+
+async function deleteSupplier(id) {
+  try {
+    await api('/api/suppliers/delete', 'POST', { supplierID: id });
+    showStatus('Deleted Supplier ' + id, false);
+    await loadSuppliers();
+  } catch (e) { showStatus(e.message, true); }
+}
+
+async function loadPOs() {
+  const list = await api('/api/purchase-orders');
+  document.getElementById('po-tbody').innerHTML = list.map(po => {
+    const lines = po.lineItems.map(l => `${l.partNumber}: ${l.receivedQuantity}/${l.orderedQuantity}`).join(', ');
+    return `<tr><td><strong>${po.orderID}</strong></td><td>${po.supplierName}</td>
+      <td><span class="badge badge-info">${po.status}</span></td><td>${Number(po.totalCost).toFixed(2)} TRY</td><td>${lines}</td></tr>`;
+  }).join('');
+}
+
+async function createPO() {
+  try {
+    const po = await api('/api/purchase-orders', 'POST', {
+      orderID: document.getElementById('po-id').value,
+      supplierID: document.getElementById('po-supplier').value,
+      orderDate: document.getElementById('po-date').value,
+      expectedDeliveryDate: document.getElementById('po-expected').value,
+      partNumber: document.getElementById('po-part').value,
+      orderedQuantity: document.getElementById('po-qty').value,
+      purchaseUnitPrice: document.getElementById('po-price').value
+    });
+    showStatus('Created PurchaseOrder ' + po.orderID + ' (Total: ' + Number(po.totalCost).toFixed(2) + ' TRY)', false);
+    await loadPOs();
+  } catch (e) { showStatus(e.message, true); }
+}
+
+async function receivePO() {
+  try {
+    const r = await api('/api/purchase-orders/receive', 'POST', {
+      orderID: document.getElementById('rec-po-id').value,
+      partNumber: document.getElementById('rec-part').value,
+      receivedQuantity: document.getElementById('rec-qty').value
+    });
+    showStatus('Goods received and logged (' + r.transactionsCreated + ' StockTransaction)', false);
+    await refreshAll();
+  } catch (e) { showStatus(e.message, true); }
+}
+
+async function loadCustomers() {
+  const list = await api('/api/customers');
+  document.getElementById('so-customer').innerHTML = list.map(c => `<option value="${c.customerID}">${c.customerID}: ${c.name}</option>`).join('');
+  document.getElementById('customers-tbody').innerHTML = list.map(c =>
+    `<tr><td><strong>${c.customerID}</strong></td><td>${c.name}</td><td>${c.customerType}</td><td>${c.taxNumber || '-'}</td>
+     <td><button class="btn btn-danger btn-sm" id="del-cust-${c.customerID}" onclick="deleteCustomer('${c.customerID}')">Delete</button></td></tr>`
+  ).join('');
+}
+
+async function createCustomer() {
+  try {
+    const c = await api('/api/customers', 'POST', {
+      customerID: document.getElementById('cust-id').value,
+      name: document.getElementById('cust-name').value,
+      customerType: document.getElementById('cust-type').value,
+      phoneNumber: document.getElementById('cust-phone').value,
+      email: document.getElementById('cust-email').value,
+      taxNumber: document.getElementById('cust-tax').value
+    });
+    showStatus('Registered Customer ' + c.customerID, false);
+    await loadCustomers();
+  } catch (e) { showStatus(e.message, true); }
+}
+
+async function deleteCustomer(id) {
+  try {
+    await api('/api/customers/delete', 'POST', { customerID: id });
+    showStatus('Deleted Customer ' + id, false);
+    await loadCustomers();
+  } catch (e) { showStatus(e.message, true); }
+}
+
+async function loadSOs() {
+  const list = await api('/api/sales-orders');
+  document.getElementById('so-tbody').innerHTML = list.map(so => {
+    const lines = so.lineItems.map(l => `${l.partNumber} x${l.soldQuantity} (-${l.discountRate}%)`).join(', ');
+    const badgeCls = so.status === 'DISPATCHED' ? 'badge-ok' : 'badge-info';
+    return `<tr><td><strong>${so.salesOrderID}</strong></td><td>${so.customerName}</td><td>${so.paymentStatus}</td>
+      <td><span class="badge ${badgeCls}">${so.status}</span></td><td>${Number(so.totalAmount).toFixed(2)} TRY</td><td>${lines}</td>
+      <td><button class="btn btn-sm" id="dispatch-${so.salesOrderID}" onclick="dispatchSO('${so.salesOrderID}')">Dispatch</button></td></tr>`;
+  }).join('');
+}
+
+async function createSO() {
+  try {
+    const so = await api('/api/sales-orders', 'POST', {
+      salesOrderID: document.getElementById('so-id').value,
+      customerID: document.getElementById('so-customer').value,
+      paymentStatus: document.getElementById('so-payment').value,
+      partNumber: document.getElementById('so-part').value,
+      soldQuantity: document.getElementById('so-qty').value,
+      sellingPrice: document.getElementById('so-price').value,
+      discountRate: document.getElementById('so-discount').value
+    });
+    showStatus('Created SalesOrder ' + so.salesOrderID + ' (Total: ' + Number(so.totalAmount).toFixed(2) + ' TRY)', false);
+    await loadSOs();
+  } catch (e) { showStatus(e.message, true); }
+}
+
+async function dispatchSO(id) {
+  try {
+    const r = await api('/api/sales-orders/dispatch', 'POST', { salesOrderID: id });
+    showStatus('Dispatched SalesOrder ' + id + ' (' + r.transactionsCreated + ' outbound StockTransactions)', false);
+    await refreshAll();
+  } catch (e) { showStatus(e.message, true); }
+}
+
+async function loadTransactions() {
+  const list = await api('/api/transactions');
+  document.getElementById('tx-tbody').innerHTML = list.map(tx =>
+    `<tr><td><strong>${tx.transactionID}</strong></td><td><span class="badge ${tx.transactionType === 'RECEIPT_IN' ? 'badge-ok' : 'badge-warn'}">${tx.transactionType}</span></td>
+     <td>${tx.partNumber}</td><td>${tx.quantityChanged > 0 ? '+' + tx.quantityChanged : tx.quantityChanged}</td>
+     <td>${tx.referenceOrderID}</td><td>${tx.recordedBy}</td></tr>`
+  ).join('');
+}
+</script>
+</body>
+</html>
