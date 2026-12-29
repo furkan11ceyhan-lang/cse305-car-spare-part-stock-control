@@ -2,17 +2,26 @@ package edu.adu.cse305.service;
 
 import edu.adu.cse305.domain.Category;
 import edu.adu.cse305.domain.Employee;
+import edu.adu.cse305.domain.PurchaseOrder;
+import edu.adu.cse305.domain.PurchaseOrderLineItem;
 import edu.adu.cse305.domain.ShelfLocation;
 import edu.adu.cse305.domain.SparePart;
+import edu.adu.cse305.domain.StockTransaction;
+import edu.adu.cse305.domain.Supplier;
+import edu.adu.cse305.domain.TransactionType;
 import edu.adu.cse305.domain.VehicleModel;
 import edu.adu.cse305.domain.Warehouse;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * GRASP Controller: Single facade receiving all system events from SSDs
@@ -25,6 +34,10 @@ public class StockControlController {
     private final Map<String, VehicleModel> vehicleModelsById = new LinkedHashMap<>();
     private final Map<String, Warehouse> warehousesById = new LinkedHashMap<>();
     private final Map<String, ShelfLocation> locationsByCode = new LinkedHashMap<>();
+    private final Map<String, Supplier> suppliersById = new LinkedHashMap<>();
+    private final Map<String, PurchaseOrder> purchaseOrdersById = new LinkedHashMap<>();
+    private final List<StockTransaction> stockTransactions = new ArrayList<>();
+    private final AtomicInteger transactionSequence = new AtomicInteger(1);
 
     private Employee currentSession;
     private String currentSessionToken;
@@ -272,5 +285,221 @@ public class StockControlController {
 
     protected Map<String, SparePart> getSparePartsStore() {
         return sparePartsByNumber;
+    }
+
+    // -------------------------------------------------------------------------
+    // Sprint #2 Operations: Procurement & Atomic Stock Receiving (PSI-2)
+    // -------------------------------------------------------------------------
+
+    /**
+     * US-12: Create a new Supplier record.
+     */
+    public Supplier createSupplier(String supplierID, String companyName, String contactPerson,
+                                   String phoneNumber, String email) {
+        requirePermission("MANAGE_SUPPLIER");
+        if (supplierID == null || supplierID.isBlank()) {
+            throw new DomainValidationException("supplierID is required");
+        }
+        String normalizedId = supplierID.trim();
+        if (suppliersById.containsKey(normalizedId)) {
+            throw new DomainValidationException("Duplicate supplierID: " + normalizedId);
+        }
+        try {
+            Supplier supplier = new Supplier(normalizedId, companyName, contactPerson, phoneNumber, email);
+            suppliersById.put(supplier.getSupplierID(), supplier);
+            return supplier;
+        } catch (IllegalArgumentException e) {
+            throw new DomainValidationException(e.getMessage());
+        }
+    }
+
+    /**
+     * US-12: Update an existing Supplier record.
+     */
+    public Supplier updateSupplier(String supplierID, String companyName, String contactPerson,
+                                   String phoneNumber, String email) {
+        requirePermission("MANAGE_SUPPLIER");
+        Supplier supplier = requireSupplier(supplierID);
+        try {
+            supplier.updateContact(companyName, contactPerson, phoneNumber, email);
+            return supplier;
+        } catch (IllegalArgumentException e) {
+            throw new DomainValidationException(e.getMessage());
+        }
+    }
+
+    /**
+     * US-12: Search Suppliers by ID, companyName, contactPerson, or email.
+     */
+    public List<Supplier> searchSuppliers(String keyword) {
+        requirePermission("MANAGE_SUPPLIER");
+        List<Supplier> results = new ArrayList<>();
+        for (Supplier supplier : suppliersById.values()) {
+            if (supplier.matchesKeyword(keyword)) {
+                results.add(supplier);
+            }
+        }
+        return results;
+    }
+
+    /**
+     * US-12: Delete a Supplier only if no active (OPEN / PARTIALLY_RECEIVED) PurchaseOrder references it.
+     */
+    public void deleteSupplier(String supplierID) {
+        requirePermission("MANAGE_SUPPLIER");
+        Supplier supplier = requireSupplier(supplierID);
+        for (PurchaseOrder order : purchaseOrdersById.values()) {
+            if (order.getSupplier().getSupplierID().equals(supplier.getSupplierID()) && order.isActive()) {
+                throw new DomainValidationException(
+                        "Cannot delete Supplier " + supplier.getSupplierID()
+                                + ": linked to active PurchaseOrder " + order.getOrderID());
+            }
+        }
+        suppliersById.remove(supplier.getSupplierID());
+    }
+
+    /**
+     * US-06: Inspect all SpareParts below minimumStockLevel and flag parts with unset thresholds.
+     */
+    public LowStockReport getLowStockReport() {
+        requirePermission("VIEW_LOW_STOCK");
+        List<SparePart> lowStock = new ArrayList<>();
+        List<SparePart> missingThreshold = new ArrayList<>();
+        for (SparePart part : sparePartsByNumber.values()) {
+            if (part.isArchived()) {
+                continue;
+            }
+            if (part.hasMissingThreshold()) {
+                missingThreshold.add(part);
+            } else if (part.isLowStock()) {
+                lowStock.add(part);
+            }
+        }
+        return new LowStockReport(lowStock, missingThreshold);
+    }
+
+    /**
+     * US-07: Create a PurchaseOrder with one or more PurchaseOrderLineItems.
+     * Enforces valid Supplier, >= 1 line item, expectedDeliveryDate >= orderDate, and auto-calculates totalCost.
+     */
+    public PurchaseOrder createPurchaseOrder(String orderID, String supplierID,
+                                             LocalDate orderDate, LocalDate expectedDeliveryDate,
+                                             List<OrderLineRequest> lineRequests) {
+        requirePermission("CREATE_PURCHASE_ORDER");
+        if (orderID == null || orderID.isBlank()) {
+            throw new DomainValidationException("orderID is required");
+        }
+        String normalizedId = orderID.trim();
+        if (purchaseOrdersById.containsKey(normalizedId)) {
+            throw new DomainValidationException("Duplicate orderID: " + normalizedId);
+        }
+        if (lineRequests == null || lineRequests.isEmpty()) {
+            throw new DomainValidationException("PurchaseOrder requires at least one line item");
+        }
+        Supplier supplier = requireSupplier(supplierID);
+        try {
+            PurchaseOrder order = new PurchaseOrder(normalizedId, orderDate, expectedDeliveryDate,
+                    supplier, currentSession);
+            for (OrderLineRequest req : lineRequests) {
+                if (req == null) {
+                    throw new DomainValidationException("Line item request cannot be null");
+                }
+                SparePart part = requireSparePart(req.getPartNumber());
+                order.addLineItem(part, req.getOrderedQuantity(), req.getPurchaseUnitPrice());
+            }
+            purchaseOrdersById.put(order.getOrderID(), order);
+            return order;
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            throw new DomainValidationException(e.getMessage());
+        }
+    }
+
+    /**
+     * US-08: Atomically receive quantities against an open PurchaseOrder.
+     * Validates every line before mutating state so invalid quantities cause zero partial side effects.
+     */
+    public List<StockTransaction> receivePurchaseOrderItems(String orderID,
+                                                            Map<String, Integer> receivedQuantities) {
+        requirePermission("RECEIVE_STOCK");
+        PurchaseOrder order = getPurchaseOrder(orderID);
+        if (receivedQuantities == null || receivedQuantities.isEmpty()) {
+            throw new DomainValidationException("At least one received line quantity is required");
+        }
+
+        // Phase 1: Full pre-validation for atomicity (no partial state mutation on error)
+        try {
+            for (Map.Entry<String, Integer> entry : receivedQuantities.entrySet()) {
+                Integer qty = entry.getValue();
+                if (qty == null) {
+                    throw new DomainValidationException("Received quantity cannot be null for " + entry.getKey());
+                }
+                order.validateReceipt(entry.getKey(), qty);
+            }
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            throw new DomainValidationException(e.getMessage());
+        }
+
+        // Phase 2: Atomic commit (update PO line/status + SparePart stockQuantity + immutable StockTransaction)
+        List<StockTransaction> createdTransactions = new ArrayList<>();
+        LocalDateTime now = LocalDateTime.now();
+        for (Map.Entry<String, Integer> entry : receivedQuantities.entrySet()) {
+            int qty = entry.getValue();
+            PurchaseOrderLineItem item = order.recordReceipt(entry.getKey(), qty);
+            SparePart part = item.getSparePart();
+            part.increaseStock(qty);
+
+            String txId = String.format("TX-%05d", transactionSequence.getAndIncrement());
+            StockTransaction tx = new StockTransaction(
+                    txId,
+                    now,
+                    TransactionType.RECEIPT_IN,
+                    qty,
+                    order.getOrderID(),
+                    part,
+                    currentSession
+            );
+            stockTransactions.add(tx);
+            createdTransactions.add(tx);
+        }
+        return Collections.unmodifiableList(createdTransactions);
+    }
+
+    public PurchaseOrder getPurchaseOrder(String orderID) {
+        if (orderID == null || orderID.isBlank()) {
+            throw new DomainValidationException("orderID is required");
+        }
+        PurchaseOrder order = purchaseOrdersById.get(orderID.trim());
+        if (order == null) {
+            throw new DomainValidationException("PurchaseOrder not found: " + orderID);
+        }
+        return order;
+    }
+
+    public List<StockTransaction> getTransactionsForPart(String partNumber) {
+        requirePermission("SEARCH_CATALOGUE");
+        SparePart part = requireSparePart(partNumber);
+        List<StockTransaction> results = new ArrayList<>();
+        for (StockTransaction tx : stockTransactions) {
+            if (tx.getSparePart().getPartNumber().equals(part.getPartNumber())) {
+                results.add(tx);
+            }
+        }
+        return Collections.unmodifiableList(results);
+    }
+
+    public List<StockTransaction> getAllTransactions() {
+        requirePermission("SEARCH_CATALOGUE");
+        return Collections.unmodifiableList(stockTransactions);
+    }
+
+    private Supplier requireSupplier(String supplierID) {
+        if (supplierID == null || supplierID.isBlank()) {
+            throw new DomainValidationException("supplierID is required");
+        }
+        Supplier supplier = suppliersById.get(supplierID.trim());
+        if (supplier == null) {
+            throw new DomainValidationException("Supplier not found: " + supplierID);
+        }
+        return supplier;
     }
 }
