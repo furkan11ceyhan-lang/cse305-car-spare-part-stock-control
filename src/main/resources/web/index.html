@@ -3,21 +3,24 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Car Spare Part Stock Control System — MVP v1.0</title>
+<title>Car Spare Part Stock Control System</title>
 <style>
   :root {
-    --navy: #16325C;
-    --navy-light: #1F4E8C;
-    --bg: #F4F7FB;
+    --surface-dark: #111827;
+    --surface-dark-2: #1F2937;
+    --accent: #D97706;
+    --accent-hover: #B45309;
+    --accent-soft: #FEF3C7;
+    --bg: #F5F5F4;
     --card: #FFFFFF;
-    --border: #D5DEE8;
-    --text: #1E293B;
-    --muted: #64748B;
-    --ok-bg: #DCFCE7;
-    --ok-fg: #166534;
-    --err-bg: #FEE2E2;
+    --border: #E5E7EB;
+    --text: #111827;
+    --muted: #6B7280;
+    --ok-bg: #ECFDF5;
+    --ok-fg: #065F46;
+    --err-bg: #FEF2F2;
     --err-fg: #991B1B;
-    --warn-bg: #FEF3C7;
+    --warn-bg: #FFFBEB;
     --warn-fg: #92400E;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -29,104 +32,126 @@
     line-height: 1.45;
   }
   header {
-    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
-    color: #fff;
-    padding: 14px 24px;
+    background: linear-gradient(135deg, var(--surface-dark) 0%, var(--surface-dark-2) 100%);
+    color: #FFFFFF;
+    padding: 16px 26px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
+    border-bottom: 3px solid var(--accent);
+    box-shadow: 0 2px 10px rgba(17, 24, 39, 0.18);
   }
-  header h1 { font-size: 18px; font-weight: 700; }
-  header .sub { font-size: 12px; color: #BFD7F5; }
-  #user-bar { display: none; align-items: center; gap: 12px; }
+  header h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+  header .sub { font-size: 12px; color: #D1D5DB; margin-top: 2px; }
+  #user-bar { display: none; align-items: center; gap: 10px; }
   .role-pill {
-    background: rgba(255,255,255,0.18);
-    padding: 4px 10px;
+    background: rgba(217, 119, 6, 0.22);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    color: #FEF3C7;
+    padding: 4px 12px;
     border-radius: 999px;
     font-size: 12px;
     font-weight: 600;
   }
   .btn {
-    background: var(--navy);
-    color: #fff;
+    background: var(--accent);
+    color: #FFFFFF;
     border: none;
-    padding: 7px 14px;
-    border-radius: 5px;
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 13px;
-  }
-  .btn:hover { background: var(--navy-light); }
-  .btn-secondary { background: #475569; }
-  .btn-danger { background: #B91C1C; }
-  .btn-danger:hover { background: #991B1B; }
-  .btn-success { background: #0F766E; }
-  .btn-success:hover { background: #115E59; }
-  .btn-sm { padding: 4px 9px; font-size: 12px; }
-
-  .container { max-width: 1260px; margin: 18px auto; padding: 0 18px 36px; }
-  .login-card {
-    max-width: 440px;
-    margin: 56px auto;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 26px;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-  }
-  .login-card h2 { color: var(--navy); margin-bottom: 6px; }
-  .login-card p.hint { color: var(--muted); font-size: 12.5px; margin-bottom: 16px; }
-  .field { margin-bottom: 12px; }
-  .field label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
-  input, select {
-    width: 100%;
-    padding: 7px 10px;
-    border: 1px solid #CBD5E1;
-    border-radius: 5px;
-    font-size: 13px;
-    background: #fff;
-  }
-  .creds-box {
-    margin-top: 16px;
-    background: #F8FAFC;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 10px 12px;
-    font-size: 12px;
-    color: #334155;
-  }
-  .creds-box code { background: #E2E8F0; padding: 1px 4px; border-radius: 3px; }
-
-  #app-shell { display: none; }
-  .tabs {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 14px;
-    flex-wrap: wrap;
-  }
-  .tab-btn {
-    background: #fff;
-    color: var(--navy);
-    border: 1px solid var(--border);
     padding: 8px 15px;
     border-radius: 6px;
     cursor: pointer;
     font-weight: 600;
     font-size: 13px;
+    transition: background 0.15s ease, transform 0.08s ease;
   }
-  .tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .btn:hover { background: var(--accent-hover); }
+  .btn:active { transform: translateY(1px); }
+  .btn-secondary { background: #374151; }
+  .btn-secondary:hover { background: #1F2937; }
+  .btn-danger { background: #DC2626; }
+  .btn-danger:hover { background: #B91C1C; }
+  .btn-success { background: #059669; }
+  .btn-success:hover { background: #047857; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  .container { max-width: 1280px; margin: 20px auto; padding: 0 18px 40px; }
+  .login-card {
+    max-width: 440px;
+    margin: 60px auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 28px;
+    box-shadow: 0 8px 24px rgba(17, 24, 39, 0.08);
+  }
+  .login-card h2 { color: var(--surface-dark); margin-bottom: 6px; font-size: 20px; }
+  .login-card p.hint { color: var(--muted); font-size: 12.8px; margin-bottom: 18px; }
+  .field { margin-bottom: 13px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px; }
+  input, select {
+    width: 100%;
+    padding: 8px 11px;
+    border: 1px solid #D1D5DB;
+    border-radius: 6px;
+    font-size: 13px;
+    background: #FFFFFF;
+    color: var(--text);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.15);
+  }
+  .creds-box {
+    margin-top: 18px;
+    background: #F9FAFB;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 11px 13px;
+    font-size: 12px;
+    color: #374151;
+    line-height: 1.6;
+  }
+  .creds-box code { background: #E5E7EB; color: #111827; padding: 1px 5px; border-radius: 4px; font-size: 11.5px; }
+
+  #app-shell { display: none; }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px;
+    box-shadow: 0 1px 3px rgba(17, 24, 39, 0.05);
+  }
+  .tab-btn {
+    background: transparent;
+    color: #374151;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .tab-btn:hover { background: var(--accent-soft); color: #92400E; }
+  .tab-btn.active { background: var(--accent); color: #FFFFFF; box-shadow: 0 1px 3px rgba(217, 119, 6, 0.35); }
 
   #status-banner {
     display: none;
-    padding: 10px 14px;
-    border-radius: 6px;
+    padding: 11px 15px;
+    border-radius: 8px;
     margin-bottom: 14px;
     font-weight: 600;
     font-size: 13px;
   }
-  #status-banner.ok { display: block; background: var(--ok-bg); color: var(--ok-fg); border: 1px solid #86EFAC; }
-  #status-banner.err { display: block; background: var(--err-bg); color: var(--err-fg); border: 1px solid #FCA5A5; }
+  #status-banner.ok { display: block; background: var(--ok-bg); color: var(--ok-fg); border: 1px solid #A7F3D0; }
+  #status-banner.err { display: block; background: var(--err-bg); color: var(--err-fg); border: 1px solid #FECACA; }
 
   .panel { display: none; }
   .panel.active { display: block; }
@@ -134,22 +159,32 @@
   .card {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 16px;
+    border-radius: 10px;
+    padding: 18px;
     margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(17, 24, 39, 0.06);
   }
-  .card h3 { color: var(--navy); font-size: 15px; margin-bottom: 10px; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; }
-  .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px; }
+  .card h3 {
+    color: var(--surface-dark);
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 11px; }
+  .form-row label { display: block; font-size: 11.8px; font-weight: 600; color: #4B5563; margin-bottom: 4px; }
 
-  table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
-  th { background: var(--navy); color: #fff; text-align: left; padding: 7px 9px; font-weight: 600; }
-  td { padding: 7px 9px; border-bottom: 1px solid #E2E8F0; vertical-align: middle; }
-  tr:nth-child(even) td { background: #F8FAFC; }
-  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11.5px; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.8px; border-radius: 6px; overflow: hidden; }
+  th { background: var(--surface-dark-2); color: #F9FAFB; text-align: left; padding: 8px 10px; font-weight: 600; font-size: 12.2px; }
+  td { padding: 8px 10px; border-bottom: 1px solid #E5E7EB; vertical-align: middle; }
+  tr:nth-child(even) td { background: #F9FAFB; }
+  tbody tr:hover td { background: #FFFBEB; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.2px; font-weight: 700; }
   .badge-ok { background: var(--ok-bg); color: var(--ok-fg); }
   .badge-low { background: var(--err-bg); color: var(--err-fg); }
   .badge-warn { background: var(--warn-bg); color: var(--warn-fg); }
-  .badge-info { background: #DBEAFE; color: #1E40AF; }
+  .badge-info { background: #E0E7FF; color: #3730A3; }
   .inline-flex { display: flex; gap: 6px; align-items: center; }
 </style>
 </head>
@@ -158,7 +193,7 @@
 <header>
   <div>
     <h1>Car Spare Part Stock Control System</h1>
-    <div class="sub">CSE305 Software Engineering — Project #6 | MVP Release v1.0 (PSI-3)</div>
+    <div class="sub">Automotive Inventory, Procurement &amp; Sales Management</div>
   </div>
   <div id="user-bar">
     <span class="role-pill" id="active-user-label"></span>
@@ -167,7 +202,7 @@
 </header>
 
 <div class="container">
-  <!-- LOGIN VIEW (US-01) -->
+  <!-- LOGIN VIEW -->
   <div id="login-view" class="login-card">
     <h2>Employee Sign In</h2>
     <p class="hint">Authenticate with role-based permissions to access inventory, procurement, or sales modules.</p>
@@ -193,17 +228,17 @@
     <div id="status-banner"></div>
 
     <div class="tabs">
-      <button class="tab-btn active" id="tab-btn-catalogue" onclick="switchTab('catalogue')">1. Catalogue &amp; Search</button>
-      <button class="tab-btn" id="tab-btn-vehicles" onclick="switchTab('vehicles')">2. Vehicle Compatibility</button>
-      <button class="tab-btn" id="tab-btn-warehouse" onclick="switchTab('warehouse')">3. Warehouse &amp; Shelves</button>
-      <button class="tab-btn" id="tab-btn-procurement" onclick="switchTab('procurement')">4. Procurement &amp; Receiving</button>
-      <button class="tab-btn" id="tab-btn-sales" onclick="switchTab('sales')">5. Sales &amp; Dispatch</button>
+      <button class="tab-btn active" id="tab-btn-catalogue" onclick="switchTab('catalogue')">Catalogue &amp; Search</button>
+      <button class="tab-btn" id="tab-btn-vehicles" onclick="switchTab('vehicles')">Vehicle Compatibility</button>
+      <button class="tab-btn" id="tab-btn-warehouse" onclick="switchTab('warehouse')">Warehouse &amp; Shelves</button>
+      <button class="tab-btn" id="tab-btn-procurement" onclick="switchTab('procurement')">Procurement &amp; Receiving</button>
+      <button class="tab-btn" id="tab-btn-sales" onclick="switchTab('sales')">Sales &amp; Dispatch</button>
     </div>
 
-    <!-- TAB 1: CATALOGUE & SEARCH (US-02, US-03) -->
+    <!-- TAB: CATALOGUE & SEARCH -->
     <div id="panel-catalogue" class="panel active">
       <div class="card">
-        <h3>Search &amp; Filter Spare Parts (US-03)</h3>
+        <h3>Search &amp; Filter Spare Parts</h3>
         <div class="form-row">
           <div><label>Keyword (OEM / Name / Brand)</label><input id="search-keyword" placeholder="e.g. OEM-BP or Brembo"/></div>
           <div><label>Category</label><select id="search-category"><option value="">All Categories</option></select></div>
@@ -220,7 +255,7 @@
       </div>
 
       <div class="card">
-        <h3>Add New Spare Part (US-02)</h3>
+        <h3>Add New Spare Part</h3>
         <div class="form-row">
           <div><label>OEM Part Number</label><input id="part-number" placeholder="OEM-XX-9001"/></div>
           <div><label>Name</label><input id="part-name" placeholder="Cabin Air Filter"/></div>
@@ -236,11 +271,11 @@
       </div>
     </div>
 
-    <!-- TAB 2: VEHICLE COMPATIBILITY (US-04) -->
+    <!-- TAB: VEHICLE COMPATIBILITY -->
     <div id="panel-vehicles" class="panel">
       <div class="grid-2">
         <div class="card">
-          <h3>Register Vehicle Model &amp; Link Compatibility (US-04)</h3>
+          <h3>Register Vehicle Model &amp; Link Compatibility</h3>
           <div class="form-row">
             <div><label>Model ID</label><input id="vm-id" placeholder="VM-05"/></div>
             <div><label>Make</label><input id="vm-make" placeholder="Honda"/></div>
@@ -273,11 +308,11 @@
       </div>
     </div>
 
-    <!-- TAB 3: WAREHOUSE & SHELVES (US-05) -->
+    <!-- TAB: WAREHOUSE & SHELVES -->
     <div id="panel-warehouse" class="panel">
       <div class="grid-2">
         <div class="card">
-          <h3>Add Shelf Location to Warehouse (US-05)</h3>
+          <h3>Add Shelf Location to Warehouse</h3>
           <div class="form-row">
             <div><label>Warehouse</label><select id="shelf-wh-id"></select></div>
             <div><label>Location Code</label><input id="shelf-code" placeholder="D1-R1-B1"/></div>
@@ -305,11 +340,11 @@
       </div>
     </div>
 
-    <!-- TAB 4: PROCUREMENT & RECEIVING (US-12, US-06, US-07, US-08) -->
+    <!-- TAB: PROCUREMENT & RECEIVING -->
     <div id="panel-procurement" class="panel">
       <div class="grid-2">
         <div class="card">
-          <h3>Low-Stock &amp; Missing-Threshold Monitor (US-06)</h3>
+          <h3>Low-Stock &amp; Missing-Threshold Monitor</h3>
           <button class="btn btn-sm" id="btn-refresh-lowstock" onclick="loadLowStock()" style="margin-bottom:8px;">Refresh Alerts</button>
           <table>
             <thead><tr><th>OEM Part #</th><th>Name</th><th>Stock / Min</th><th>Alert Status</th></tr></thead>
@@ -318,7 +353,7 @@
         </div>
 
         <div class="card">
-          <h3>Supplier Directory CRUD (US-12)</h3>
+          <h3>Supplier Directory</h3>
           <div class="form-row">
             <div><label>Supplier ID</label><input id="sup-id" placeholder="SUP-03"/></div>
             <div><label>Company Name</label><input id="sup-company" placeholder="Marmara Oto AS"/></div>
@@ -337,7 +372,7 @@
       </div>
 
       <div class="card">
-        <h3>Create Purchase Order (US-07) &amp; Atomic Goods Receiving (US-08)</h3>
+        <h3>Purchase Orders &amp; Goods Receiving</h3>
         <div class="form-row">
           <div><label>Order ID</label><input id="po-id" placeholder="PO-2026-099"/></div>
           <div><label>Supplier</label><select id="po-supplier"></select></div>
@@ -364,11 +399,11 @@
       </div>
     </div>
 
-    <!-- TAB 5: SALES & DISPATCH (US-13, US-09, US-10) -->
+    <!-- TAB: SALES & DISPATCH -->
     <div id="panel-sales" class="panel">
       <div class="grid-2">
         <div class="card">
-          <h3>Customer Directory CRUD (US-13)</h3>
+          <h3>Customer Directory</h3>
           <div class="form-row">
             <div><label>Customer ID</label><input id="cust-id" placeholder="CUST-03"/></div>
             <div><label>Name</label><input id="cust-name" placeholder="Efe Oto Bakim"/></div>
@@ -392,7 +427,7 @@
         </div>
 
         <div class="card">
-          <h3>Create Sales Order (US-09)</h3>
+          <h3>Create Sales Order</h3>
           <div class="form-row">
             <div><label>Sales Order ID</label><input id="so-id" placeholder="SO-2026-099"/></div>
             <div><label>Customer</label><select id="so-customer"></select></div>
@@ -415,7 +450,7 @@
       </div>
 
       <div class="card">
-        <h3>Sales Orders &amp; Atomic Warehouse Dispatch (US-10)</h3>
+        <h3>Sales Orders &amp; Warehouse Dispatch</h3>
         <table>
           <thead><tr><th>Sales Order ID</th><th>Customer</th><th>Payment</th><th>Status</th><th>Total Amount</th><th>Lines</th><th>Action</th></tr></thead>
           <tbody id="so-tbody"></tbody>
@@ -423,7 +458,7 @@
       </div>
 
       <div class="card">
-        <h3>Immutable StockTransaction Audit Trail</h3>
+        <h3>Stock Transaction History</h3>
         <table>
           <thead><tr><th>Tx ID</th><th>Type</th><th>Part #</th><th>Qty Change</th><th>Ref Order</th><th>Recorded By</th></tr></thead>
           <tbody id="tx-tbody"></tbody>
